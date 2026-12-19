@@ -36,21 +36,58 @@
     link.addEventListener("click", closeDrawer);
   });
 
-  // 3. Scroll Reveal Observer
+  // 3. Scroll Reveal Observer (progressive enhancement: never hides jumped-to sections)
   const revealEls = document.querySelectorAll(".reveal");
-  if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const isReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const revealInView = () => {
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    revealEls.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < vh * 1.05) {
+        el.classList.remove("reveal-pending");
+        el.classList.add("visible");
+      }
+    });
+  };
+
+  if ("IntersectionObserver" in window && !isReducedMotion) {
+    const vh = window.innerHeight || document.documentElement.clientHeight;
     const observer = new IntersectionObserver(
       (entries, obs) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
+            entry.target.classList.remove("reveal-pending");
             entry.target.classList.add("visible");
             obs.unobserve(entry.target);
           }
         });
       },
-      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+      { threshold: 0.05, rootMargin: "0px 0px -20px 0px" }
     );
-    revealEls.forEach((el) => observer.observe(el));
+
+    revealEls.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      // Only animate elements genuinely below the initial viewport
+      if (rect.top > vh * 0.98) {
+        el.classList.add("reveal-pending");
+        observer.observe(el);
+      } else {
+        el.classList.add("visible");
+      }
+    });
+
+    window.addEventListener("hashchange", () => setTimeout(revealInView, 120));
+    window.addEventListener("scroll", revealInView, { passive: true });
+    // Safety net: ensure nothing stays hidden after anchor jump/render
+    setTimeout(() => {
+      revealEls.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight + 200) {
+          el.classList.remove("reveal-pending");
+          el.classList.add("visible");
+        }
+      });
+    }, 600);
   } else {
     revealEls.forEach((el) => el.classList.add("visible"));
   }
@@ -70,7 +107,10 @@
       workCards.forEach((card) => {
         const match = filter === "all" || card.dataset.category === filter;
         card.classList.toggle("hidden", !match);
-        if (match) card.classList.add("visible");
+        if (match) {
+          card.classList.remove("reveal-pending");
+          card.classList.add("visible");
+        }
       });
     });
   });
@@ -221,6 +261,23 @@
       ],
       tags: ["HighLevel", "Formstack", "Automated Workflow", "Form Development", "Staff Routing"],
       route: "fix-system",
+    },
+    "subaccount-ops": {
+      badge: "Completed · Upwork",
+      timeline: "Upwork Completed Project",
+      title: "GHL Campaigns, Workflows & Sub-Account Management",
+      summary:
+        "Delivered hands-on GoHighLevel sub-account management covering campaign execution, workflow builds, contact organization, and reliable day-to-day automation maintenance.",
+      challenge:
+        "Agencies and busy founders need a dependable GoHighLevel operator who keeps sub-accounts clean, campaigns running smoothly, and automations firing accurately.",
+      deliverables: [
+        "GoHighLevel sub-account configuration & upkeep",
+        "Automated marketing campaign & workflow management",
+        "Contact tagging, trigger QA & pipeline hygiene",
+        "Responsive troubleshooting with 0–4 hr reply times",
+      ],
+      tags: ["GoHighLevel", "Campaigns", "Workflows", "Sub-Account Management", "Marketing Ops"],
+      route: "ongoing",
     },
   };
 
